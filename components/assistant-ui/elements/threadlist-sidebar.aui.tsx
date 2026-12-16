@@ -1,5 +1,4 @@
-import type * as React from "react";
-import { MessagesSquare } from "lucide-react";
+import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
 import { GitHubIcon } from "@/components/icons/github";
 import {
   Sidebar,
@@ -11,7 +10,8 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
+import { MessagesSquare } from "lucide-react";
+import type * as React from "react";
 
 export function ThreadListSidebar({
   ...props
@@ -56,7 +56,7 @@ export function ThreadListSidebar({
               size="lg"
               render={
                 <a
-                  href="https://github.com/assistant-ui/assistant-ui"
+                  href="https://github.com/carlitomurta/steam-analyst"
                   target="_blank"
                   rel="noopener noreferrer"
                 />
@@ -67,7 +67,7 @@ export function ThreadListSidebar({
               </div>
               <div className="aui-sidebar-footer-heading flex flex-col gap-0.5 leading-none">
                 <span className="aui-sidebar-footer-title font-semibold">
-                  GitHub
+                  GitHub / Carlito Murta
                 </span>
                 <span>View Source</span>
               </div>
