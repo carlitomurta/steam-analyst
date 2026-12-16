@@ -1,6 +1,10 @@
 import { withAui } from "@assistant-ui/next";
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {/* config options here */};
+const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/chat": ["./bin/uv", "./bin/uvx"],
+  },
+};
 
 export default withAui(nextConfig);

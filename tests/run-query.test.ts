@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { Tool } from "ai";
+import { createTools } from "../lib/tools/index.ts";
 import {
   cleanError,
   createRunQueryTool,
@@ -13,17 +13,15 @@ const fakeMcp = (
   respond: (query: string) => { isError?: boolean; text: string },
 ) => {
   const calls: unknown[] = [];
-  const tool = {
-    execute: async (input: { query: string }) => {
-      calls.push(input);
-      const { isError, text } = respond(input.query);
-      return {
-        isError,
-        content: [{ type: "text", text }],
-        structuredContent: { result: text },
-      };
-    },
-  } as unknown as Tool;
+  const tool = async (query: string) => {
+    calls.push(query);
+    const { isError, text } = respond(query);
+    return {
+      isError,
+      content: [{ type: "text", text }],
+      structuredContent: { result: text },
+    };
+  };
   return { tool, calls };
 };
 
@@ -36,6 +34,34 @@ const run = (tool: ReturnType<typeof createRunQueryTool>, query: string) =>
   ) as Promise<RunQueryOutput>;
 
 describe("run_query: SQL via MCP with a chart picked by the model (no LLM)", () => {
+  it("registers built-in tools without starting MCP", () => {
+    const tools = createTools();
+    assert.ok(tools.rank_by.execute);
+    assert.ok(tools.run_query.execute);
+  });
+
+  it("stops SQL retries after a transport failure and recovers on a new message", async () => {
+    let calls = 0;
+    const sql = async () => {
+      if (++calls === 1) throw new Error("spawn uvx ENOENT at /private/path");
+      return { structuredContent: { columns: ["n"], rows: [[1]] } };
+    };
+    const tool = createRunQueryTool(sql);
+    const failed = await run(tool, "SELECT 1");
+    assert.ok(!failed.ok && failed.unavailable && failed.gaveUp);
+    assert.doesNotMatch(failed.error, /uvx|private/);
+    const model = await tool.toModelOutput!({
+      toolCallId: "t",
+      input: {} as never,
+      output: failed,
+    });
+    assert.ok(model.type === "text" && model.value.includes("built-in tool"));
+    await run(tool, "SELECT 2");
+    assert.equal(calls, 1);
+    assert.ok((await run(createRunQueryTool(sql), "SELECT 1")).ok);
+    assert.equal(calls, 2);
+  });
+
   it("requires title and a chart; an unknown chart type falls back to a table", () => {
     assert.equal(runQueryInput.safeParse({ query: "SELECT 1" }).success, false);
     // a bad presentation hint must not throw away a good query
@@ -64,7 +90,7 @@ describe("run_query: SQL via MCP with a chart picked by the model (no LLM)", () 
       "SELECT name, revenue FROM games",
     );
 
-    assert.deepEqual(mcp.calls, [{ query: "SELECT name, revenue FROM games" }]);
+    assert.deepEqual(mcp.calls, ["SELECT name, revenue FROM games"]);
     assert.equal(output.ok, true);
     assert.equal(output.title, "Revenue");
     assert.deepEqual(output.chart, chart);

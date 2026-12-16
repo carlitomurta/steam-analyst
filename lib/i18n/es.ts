@@ -73,6 +73,8 @@ export const es: Messages = {
     viaMcp: "SQL vía MCP",
     fixedOnAttempt: (n: number) => `corregido en el intento ${n}`,
     attemptFailed: (n: number) => `El intento ${n} falló`,
+    unavailable:
+      "El SQL personalizado no está disponible temporalmente. Puedes buscar juegos y consultar rankings.",
     gaveUp: "Límite de intentos alcanzado",
     rows: "filas",
     showTable: "ver tabla",

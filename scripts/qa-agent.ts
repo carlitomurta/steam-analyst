@@ -77,7 +77,7 @@ for (const [index, { name, turns, clicks }] of conversations.entries()) {
     messages.push({ role: "user", content: question });
     const startedAt = performance.now();
     try {
-      const tools = await createTools();
+      const tools = createTools();
       const result = await generateText({
         ...getModel(),
         // clicks happen after the first answer, like in the UI

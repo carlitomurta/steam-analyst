@@ -72,6 +72,8 @@ export const en: Messages = {
     viaMcp: "SQL via MCP",
     fixedOnAttempt: (n: number) => `fixed on attempt ${n}`,
     attemptFailed: (n: number) => `Attempt ${n} failed`,
+    unavailable:
+      "Custom SQL is temporarily unavailable. You can still search games and view rankings.",
     gaveUp: "Attempt limit reached",
     rows: "rows",
     showTable: "show table",

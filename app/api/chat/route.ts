@@ -14,7 +14,7 @@ import { getSystemPrompt } from "../../../prompts/v1/system.ts";
 import { isAllowedRequestContext } from "../request-context.ts";
 
 export const runtime = "nodejs"; // the stdio MCP server needs to spawn a process
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function POST(req: Request) {
   if (!isAllowedRequestContext(req)) {
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     uiContext,
     new Set(messages.map((message) => message.id)),
   );
-  const tools = await createTools();
+  const tools = createTools();
 
   const result = streamText({
     // the model picked in the composer goes first; the rest of config.ts stays as fallback

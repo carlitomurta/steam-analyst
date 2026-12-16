@@ -1,4 +1,4 @@
-import { getClickHouseMcpTools } from "../mcp/clickhouse-mcp.ts";
+import { runMcpQuery } from "../mcp/clickhouse-mcp.ts";
 import { compareScatterTool } from "./compare-scatter.ts";
 import { describeSchemaTool } from "./describe-schema.ts";
 import { rankByTool } from "./rank-by.ts";
@@ -10,8 +10,7 @@ import { trendOverTimeTool } from "./trend-over-time.ts";
 
 // Semantic tools (safe, prebuilt queries) + MCP tools for open-ended questions.
 // Each tool name matches the component registered in the UI (components/tools/toolkit.tsx)
-export const createTools = async () => {
-  const mcp = await getClickHouseMcpTools();
+export const createTools = () => {
   return {
     rank_by: rankByTool,
     trend_over_time: trendOverTimeTool,
@@ -21,7 +20,7 @@ export const createTools = async () => {
     // schema + JOIN keys, read from ClickHouse's own COMMENTs
     describe_schema: describeSchemaTool,
     // fresh state per message: the failure limit is per answer
-    run_query: createRunQueryTool(mcp.runQuery, { failures: 0 }),
+    run_query: createRunQueryTool(runMcpQuery),
     // next-step buttons + yes/no question (always last)
     suggest_next_steps: suggestNextStepsTool,
   };

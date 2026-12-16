@@ -71,6 +71,8 @@ export const ptBR = {
     viaMcp: "SQL via MCP",
     fixedOnAttempt: (n: number) => `corrigido na ${n}ª tentativa`,
     attemptFailed: (n: number) => `Tentativa ${n} falhou`,
+    unavailable:
+      "SQL personalizado indisponível no momento. Você ainda pode buscar jogos e consultar rankings.",
     gaveUp: "Limite de tentativas atingido",
     rows: "linhas",
     showTable: "ver tabela",

@@ -84,7 +84,7 @@ const cases: { question: string; check: Check; expected: string }[] = [
   },
 ];
 
-const tools = await createTools();
+const tools = createTools();
 const results = [];
 
 for (const model of config.llm.models) {

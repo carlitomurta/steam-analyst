@@ -1,10 +1,10 @@
-import { tool, type JSONValue, type Tool } from "ai";
+import { tool, type JSONValue } from "ai";
 import { z } from "zod";
 import { config } from "../../config.ts";
 import { filtersSchema } from "../queries/filters.ts";
 import { describeSchema } from "../queries/schema.ts";
 
-type SqlState = { failures: number };
+type SqlState = { failures: number; unavailable?: boolean };
 
 // The model wrote the SQL, so it knows what each column means: it picks the chart.
 // Presentation hints never fail the call: an invalid value falls back (.catch) instead of
@@ -118,7 +118,13 @@ export type SqlChart = z.infer<typeof sqlChartSchema>;
 type Common = { title: string; sql: string; attempt: number; chart: SqlChart };
 export type RunQueryOutput =
   | (Common & { ok: true; columns: string[]; rows: unknown[][] })
-  | (Common & { ok: false; error: string; gaveUp: boolean; hint?: string });
+  | (Common & {
+      ok: false;
+      error: string;
+      gaveUp: boolean;
+      unavailable?: boolean;
+      hint?: string;
+    });
 
 // "Unknown column/table" means the model guessed a name: answer with the real ones,
 // so it fixes the SQL in one step instead of spending another attempt on describe_schema
@@ -182,7 +188,7 @@ export const cleanError = (message: string) =>
 // Wraps the MCP run_query: counts failures per message and returns useful errors
 // so the model can fix itself. After N failures, it tells the model to give up.
 export const createRunQueryTool = (
-  mcpRunQuery: Tool,
+  mcpRunQuery: (query: string, signal?: AbortSignal) => Promise<McpCallResult>,
   state: SqlState = { failures: 0 },
 ) =>
   tool({
@@ -193,6 +199,14 @@ export const createRunQueryTool = (
       options,
     ): Promise<RunQueryOutput> => {
       const common = { title, chart, sql: query, attempt: state.failures + 1 };
+      const unavailable = () => ({
+        ...common,
+        ok: false as const,
+        gaveUp: true,
+        unavailable: true,
+        error: "Custom SQL is temporarily unavailable.",
+      });
+      if (state.unavailable) return unavailable();
       if (state.failures >= config.llm.maxSqlFailures) {
         return {
           ...common,
@@ -201,12 +215,16 @@ export const createRunQueryTool = (
           error: "Attempt limit reached",
         };
       }
+      let result: McpCallResult;
       try {
-        // only the SQL goes to the MCP server; title and chart are for the UI
-        const result = (await mcpRunQuery.execute!(
-          { query },
-          options,
-        )) as McpCallResult;
+        result = await mcpRunQuery(query, options.abortSignal);
+      } catch {
+        options.abortSignal?.throwIfAborted();
+        // Rewriting SQL cannot fix a missing process or a broken connection.
+        state.unavailable = true;
+        return unavailable();
+      }
+      try {
         if (result.isError) throw new Error(textOf(result));
         return { ...common, ok: true, ...parseRows(result) };
       } catch (error) {
@@ -234,6 +252,13 @@ export const createRunQueryTool = (
             sample: output.rows.slice(0, 20) as JSONValue[],
             note: "The user is already seeing the chart/table. Comment on the highlights in 1-3 sentences.",
           },
+        };
+      }
+      if (output.unavailable) {
+        return {
+          type: "text",
+          value:
+            "Custom SQL is temporarily unavailable. Do not retry run_query in this response. Use a built-in tool if it answers the question. Otherwise explain the limitation and suggest a supported question. Never invent results.",
         };
       }
       if (output.gaveUp) {

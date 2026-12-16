@@ -14,7 +14,11 @@ export const SqlAttempt = ({ output }: { output: Failure }) => {
     <div className="border-destructive/30 bg-destructive/5 my-2 space-y-1 rounded-md border px-3 py-2">
       <p className="text-destructive flex items-center gap-1.5 text-xs font-medium">
         <CircleXIcon className="size-3.5" />
-        {output.gaveUp ? t.sql.gaveUp : t.sql.attemptFailed(output.attempt)}
+        {output.unavailable
+          ? t.sql.unavailable
+          : output.gaveUp
+            ? t.sql.gaveUp
+            : t.sql.attemptFailed(output.attempt)}
       </p>
       {!output.gaveUp && (
         <p className="text-muted-foreground line-clamp-2 font-mono text-[11px]">

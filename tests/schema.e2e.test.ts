@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { getAgentClient } from "../lib/clickhouse/client.ts";
 import { describeSchema as describeSchemaFn } from "../lib/queries/schema.ts";
-import type { Tool } from "ai";
 import { describeSchemaTool } from "../lib/tools/describe-schema.ts";
 import {
   createRunQueryTool,
@@ -159,17 +158,15 @@ describe("Relational schema and agent JOINs (e2e)", () => {
 
   it("an unknown column in the model's SQL comes back with the real column names", async () => {
     // fake MCP answering like ClickHouse does for a guessed column
-    const mcp = {
-      execute: async () => ({
-        isError: true,
-        content: [
-          {
-            type: "text",
-            text: "Code: 47. DB::Exception: Unknown expression or function identifier `adjusted_rating`. (UNKNOWN_IDENTIFIER)",
-          },
-        ],
-      }),
-    } as unknown as Tool;
+    const mcp = async () => ({
+      isError: true,
+      content: [
+        {
+          type: "text",
+          text: "Code: 47. DB::Exception: Unknown expression or function identifier `adjusted_rating`. (UNKNOWN_IDENTIFIER)",
+        },
+      ],
+    });
     const tool = createRunQueryTool(mcp);
     const output = (await tool.execute!(
       {

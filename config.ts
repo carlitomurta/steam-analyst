@@ -48,7 +48,8 @@ export const config = {
   // https://github.com/ClickHouse/mcp-clickhouse
   mcp: {
     command: "uvx",
-    args: ["mcp-clickhouse"],
+    args: ["--from", "mcp-clickhouse==0.10.0", "mcp-clickhouse"],
+    startupTimeoutMs: 30_000,
   },
 
   dataset: {
