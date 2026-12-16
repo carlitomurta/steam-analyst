@@ -10,7 +10,7 @@ export const messages = { "pt-BR": ptBR, en, es } satisfies Record<
 export type Locale = keyof typeof messages;
 export type { Messages };
 
-export const defaultLocale: Locale = "pt-BR";
+export const defaultLocale: Locale = "en";
 export const locales = Object.keys(messages) as Locale[];
 
 export const isLocale = (value: unknown): value is Locale =>
